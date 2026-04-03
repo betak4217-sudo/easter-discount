@@ -1,0 +1,89 @@
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const btn = document.getElementById('spinTrigger');
+const msg = document.getElementById('message');
+
+// 1. Define your slices
+const discounts = ["10%", "15%", "20%", "25%", "30%", "Bonus!"];
+const colors = ["#FFD1DC", "#B2E2F2", "#C1E1C1", "#FDFD96", "#E6E6FA", "#FFCC99"];
+
+// 2. DEFINE THE ODDS (Total should be 100)
+// Higher numbers = more likely to land here.
+const weights = [
+    40, // 10% discount (40% chance)
+    35, // 15% discount (35% chance)
+    10, // 20% discount (10% chance)
+    8,  // 25% discount (8% chance)
+    5,  // 30% discount (5% chance)
+    2   // Bonus! (2% chance)
+];
+
+const size = discounts.length;
+const arc = 2 * Math.PI / size;
+let currentRotation = 0;
+
+function drawWheel() {
+    discounts.forEach((text, i) => {
+        const angle = i * arc;
+        ctx.fillStyle = colors[i];
+        ctx.beginPath();
+        ctx.moveTo(175, 175);
+        ctx.arc(175, 175, 175, angle, angle + arc);
+        ctx.lineTo(175, 175);
+        ctx.fill();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(175, 175);
+        ctx.rotate(angle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#555";
+        ctx.font = "bold 20px 'Segoe UI'";
+        ctx.fillText(text, 150, 10);
+        ctx.restore();
+    });
+}
+
+// Function to pick a slice based on weights
+function getWeightedRandom() {
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let random = Math.random() * totalWeight;
+    for (let i = 0; i < weights.length; i++) {
+        if (random < weights[i]) return i;
+        random -= weights[i];
+    }
+    return 0;
+}
+
+function spin() {
+    btn.disabled = true;
+    msg.style.opacity = "0";
+
+    // Step 1: Decide the winner FIRST
+    const winningIndex = getWeightedRandom();
+    
+    // Step 2: Calculate the angle to land on that index
+    // Slices go counter-clockwise in the drawing logic
+    const segmentDeg = 360 / size;
+    // We want the center of the slice to hit the top (-90 degrees)
+    const targetAngle = 360 - (winningIndex * segmentDeg) - (segmentDeg / 2);
+    
+    // Step 3: Add multiple full spins (1800 deg) for effect
+    const totalSpin = 1800 + targetAngle; 
+    
+    // Reset rotation if it's too high to keep CSS smooth
+    currentRotation += totalSpin;
+    canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+    setTimeout(() => {
+        const win = discounts[winningIndex];
+        msg.innerText = `Happy Easter! You got ${win} OFF!`;
+        msg.style.opacity = "1";
+        btn.innerText = "Check your email for the code!";
+    }, 4000);
+}
+
+btn.addEventListener('click', spin);
+drawWheel();
